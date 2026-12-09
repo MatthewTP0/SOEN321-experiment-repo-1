@@ -1,0 +1,51 @@
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f6f7fb;
+  color: #202235;
+  font-family: Arial, Helvetica, sans-serif;
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+.page { min-height: 100vh; padding: 44px 20px 80px; }
+.shell { max-width: 760px; margin: 0 auto; }
+.top { display:flex; justify-content:space-between; align-items:center; margin-bottom:34px; }
+.brand { font-size:25px; font-weight:800; letter-spacing:-1px; }
+.brand span { color:#7165e8; }
+.small-muted { color:#777b8d; font-size:14px; }
+.panel { background:white; border:1px solid #e9eaf1; border-radius:20px; padding:26px; box-shadow:0 8px 30px rgba(30,35,70,.04); }
+h1 { font-size:32px; letter-spacing:-1.2px; margin:0 0 8px; }
+h2 { font-size:18px; margin:0 0 16px; }
+input { width:100%; border:1px solid #dedfeb; border-radius:10px; padding:13px 14px; outline:none; background:white; }
+input:focus { border-color:#7165e8; box-shadow:0 0 0 3px #7165e81c; }
+.field { margin:14px 0; }
+.field label { display:block; font-size:13px; font-weight:700; margin-bottom:7px; color:#55596b; }
+.btn { border:0; border-radius:10px; padding:12px 16px; background:#7165e8; color:white; font-weight:700; }
+.btn:hover { background:#5e52d2; }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+.btn.secondary { background:#f0efff; color:#5e52d2; }
+.btn.ghost { background:transparent; color:#696d7e; padding:8px 10px; }
+.btn.danger { color:#c04b5c; background:#fff0f1; }
+.full { width:100%; }
+.auth { max-width:430px; margin:70px auto; }
+.auth .brand { margin-bottom:24px; }
+.row { display:flex; gap:10px; align-items:center; }
+.row input { flex:1; }
+.task { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid #f0f0f5; }
+.task:last-child { border-bottom:0; }
+.task input[type=checkbox] { width:18px; height:18px; accent-color:#7165e8; }
+.task-title { flex:1; overflow-wrap:anywhere; }
+.done { text-decoration:line-through; color:#999cac; }
+.section { margin-top:22px; }
+.ai { background:#f2f0ff; border:1px solid #e7e3ff; border-radius:14px; padding:18px; margin-top:20px; }
+.ai p { white-space:pre-wrap; line-height:1.55; margin-bottom:0; }
+.error { color:#b42336; font-size:14px; margin-top:12px; }
+.success { color:#26734d; font-size:14px; margin-top:12px; }
+@media (max-width:560px) {
+  .page { padding:25px 14px 60px; }
+  .panel { padding:20px; }
+  .top { margin-bottom:24px; }
+  h1 { font-size:27px; }
+  .row.mobile-stack { align-items:stretch; flex-direction:column; }
+}
