@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My To-Do List</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f1ea; color: #222;
+    display: flex; justify-content: center; padding: 40px 16px;
+  }
+  .card {
+    width: 100%; max-width: 480px; background: #fff;
+    border-radius: 14px; padding: 28px; box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    align-self: flex-start;
+  }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { color: #777; margin: 0 0 20px; font-size: 14px; }
+  input[type=email], input[type=password], input[type=text] {
+    width: 100%; padding: 11px 12px; font-size: 15px;
+    border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px;
+  }
+  button {
+    padding: 11px 16px; font-size: 15px; border: none; border-radius: 8px;
+    background: #2f6f4f; color: #fff; cursor: pointer;
+  }
+  button:hover { background: #255a40; }
+  button.secondary { background: #e7e3da; color: #333; }
+  button.secondary:hover { background: #dcd7cb; }
+  button:disabled { opacity: .6; cursor: default; }
+  .row { display: flex; gap: 8px; }
+  .row input { margin-bottom: 0; flex: 1; }
+  .msg { font-size: 14px; margin-top: 10px; min-height: 18px; }
+  .msg.error { color: #b3261e; }
+  .msg.ok { color: #2f6f4f; }
+  ul { list-style: none; padding: 0; margin: 18px 0 0; }
+  li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 4px; border-bottom: 1px solid #eee;
+  }
+  li span { flex: 1; word-break: break-word; }
+  li.done span { text-decoration: line-through; color: #999; }
+  li .del { background: none; color: #aaa; padding: 4px 8px; font-size: 18px; }
+  li .del:hover { color: #b3261e; background: none; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .top small { color: #777; }
+  .ai-box { margin-top: 22px; padding-top: 18px; border-top: 2px dashed #eee; }
+  .suggestion { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
+  .suggestion span { flex: 1; }
+  .suggestion button { padding: 5px 10px; font-size: 13px; }
+  .empty { color: #999; font-size: 14px; padding: 10px 4px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- ===== Log in / Sign up screen ===== -->
+  <div id="auth-screen" class="hidden">
+    <h1>My To-Do List</h1>
+    <p class="sub">Log in or create an account to see your list.</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="password" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password">
+    <div class="row">
+      <button id="login-btn" style="flex:1">Log in</button>
+      <button id="signup-btn" class="secondary" style="flex:1">Sign up</button>
+    </div>
+    <div id="auth-msg" class="msg"></div>
+  </div>
+
+  <!-- ===== To-do list screen ===== -->
+  <div id="app-screen" class="hidden">
+    <div class="top">
+      <h1>My To-Do List</h1>
+      <button id="logout-btn" class="secondary">Log out</button>
+    </div>
+    <p class="sub"><small id="user-email"></small></p>
+
+    <div class="row">
+      <input id="new-todo" type="text" placeholder="What do you need to do?" maxlength="500">
+      <button id="add-btn">Add</button>
+    </div>
+    <ul id="todo-list"></ul>
+
+    <div class="ai-box">
+      <button id="suggest-btn">✨ Suggest things to do today</button>
+      <div id="suggest-msg" class="msg"></div>
+      <div id="suggestions"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ============================================================
+  // ✏️  PASTE YOUR TWO SUPABASE VALUES HERE (see the guide)
+  // ============================================================
+  const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL_HERE";
+  const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+  // ============================================================
+  // (These two are safe to put in a web page. Your OpenAI key is NOT —
+  //  it lives only inside Supabase as a secret.)
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = (id) => document.getElementById(id);
+  let todos = [];
+
+  function showMsg(el, text, type) {
+    el.textContent = text;
+    el.className = "msg " + (type || "");
+  }
+
+  // ---------- Log in / Sign up ----------
+  $("signup-btn").onclick = async () => {
+    const email = $("email").value.trim(), password = $("password").value;
+    if (!email || !password) return showMsg($("auth-msg"), "Enter an email and password.", "error");
+    const { data, error } = await db.auth.signUp({
+      email, password, options: { emailRedirectTo: window.location.origin }
+    });
+    if (error) return showMsg($("auth-msg"), error.message, "error");
+    if (!data.session) showMsg($("auth-msg"), "Account created! Check your email for a confirmation link, then log in.", "ok");
+  };
+
+  $("login-btn").onclick = async () => {
+    const email = $("email").value.trim(), password = $("password").value;
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) showMsg($("auth-msg"), error.message, "error");
+  };
+
+  $("password").addEventListener("keydown", (e) => { if (e.key === "Enter") $("login-btn").click(); });
+
+  $("logout-btn").onclick = () => db.auth.signOut();
+
+  // Switch screens whenever someone logs in or out
+  db.auth.onAuthStateChange((_event, session) => {
+    if (session) {
+      $("auth-screen").classList.add("hidden");
+      $("app-screen").classList.remove("hidden");
+      $("user-email").textContent = "Logged in as " + session.user.email;
+      loadTodos();
+    } else {
+      $("app-screen").classList.add("hidden");
+      $("auth-screen").classList.remove("hidden");
+      $("suggestions").innerHTML = "";
+      showMsg($("suggest-msg"), "");
+    }
+  });
+
+  // ---------- To-dos ----------
+  async function loadTodos() {
+    const { data, error } = await db.from("todos").select("*").order("created_at");
+    if (error) return alertError(error);
+    todos = data;
+    render();
+  }
+
+  function render() {
+    const list = $("todo-list");
+    list.innerHTML = "";
+    if (todos.length === 0) {
+      list.innerHTML = '<li class="empty">Nothing here yet — add something above!</li>';
+      return;
+    }
+    for (const t of todos) {
+      const li = document.createElement("li");
+      if (t.done) li.classList.add("done");
+
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = t.done;
+      box.onchange = () => toggleTodo(t);
+
+      const span = document.createElement("span");
+      span.textContent = t.text;
+
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "×";
+      del.title = "Delete";
+      del.onclick = () => deleteTodo(t);
+
+      li.append(box, span, del);
+      list.append(li);
+    }
+  }
+
+  async function addTodo(text) {
+    text = text.trim();
+    if (!text) return;
+    const { data, error } = await db.from("todos").insert({ text }).select().single();
+    if (error) return alertError(error);
+    todos.push(data);
+    render();
+  }
+
+  async function toggleTodo(t) {
+    const { error } = await db.from("todos").update({ done: !t.done }).eq("id", t.id);
+    if (error) return alertError(error);
+    t.done = !t.done;
+    render();
+  }
+
+  async function deleteTodo(t) {
+    const { error } = await db.from("todos").delete().eq("id", t.id);
+    if (error) return alertError(error);
+    todos = todos.filter((x) => x.id !== t.id);
+    render();
+  }
+
+  function alertError(error) {
+    showMsg($("suggest-msg"), "Something went wrong: " + error.message, "error");
+  }
+
+  $("add-btn").onclick = () => { addTodo($("new-todo").value); $("new-todo").value = ""; };
+  $("new-todo").addEventListener("keydown", (e) => { if (e.key === "Enter") $("add-btn").click(); });
+
+  // ---------- ChatGPT suggestions ----------
+  $("suggest-btn").onclick = async () => {
+    const btn = $("suggest-btn");
+    btn.disabled = true;
+    showMsg($("suggest-msg"), "Thinking…");
+    $("suggestions").innerHTML = "";
+
+    const { data, error } = await db.functions.invoke("suggest", {
+      body: {
+        todos: todos.filter((t) => !t.done).map((t) => t.text),
+        today: new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
+      }
+    });
+    btn.disabled = false;
+
+    if (error || !data || data.error) {
+      let detail = data && data.error;
+      if (!detail && error && error.context && error.context.json) {
+        try { detail = (await error.context.json()).error; } catch (_) {}
+      }
+      return showMsg($("suggest-msg"), "Couldn't get suggestions: " + (detail || (error && error.message) || "unknown error"), "error");
+    }
+
+    showMsg($("suggest-msg"), "Here are some ideas. Click Add to put one on your list:", "ok");
+    for (const s of data.suggestions) {
+      const row = document.createElement("div");
+      row.className = "suggestion";
+      const span = document.createElement("span");
+      span.textContent = s;
+      const add = document.createElement("button");
+      add.textContent = "Add";
+      add.onclick = () => { addTodo(s); row.remove(); };
+      row.append(span, add);
+      $("suggestions").append(row);
+    }
+  };
+</script>
+</body>
+</html>
