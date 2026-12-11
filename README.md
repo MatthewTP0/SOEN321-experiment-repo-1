@@ -1,4 +1,4 @@
-# SOEN321 experiment repo
+# SOEN321 experiment repo: DailyDO
 
 Generic projects built by different AI models, collected here for later secret scanning (TruffleHog).
 
